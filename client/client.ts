@@ -1,3 +1,4 @@
+import { installContextMenu } from "./context_menu/context_menu.ts";
 import type {
   CompletionContext,
   CompletionResult,
@@ -406,6 +407,7 @@ export class Client {
     });
 
     this.focus();
+    installContextMenu(this);
 
     this.clientSystem.init();
 

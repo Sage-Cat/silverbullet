@@ -2,6 +2,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import {
   openPopupMenu,
+  openPopupMenuAt,
   type PopupEntry,
   togglePopupMenu,
 } from "./popup_menu.ts";
@@ -336,4 +337,39 @@ test("pointing at another row while a submenu has focus refocuses its row, not t
     .dispatchEvent(new MouseEvent("mouseenter"));
   expect(menus()).toHaveLength(1);
   expect(document.activeElement).toBe(row);
+});
+
+test("openPopupMenuAt hangs a menu from a point, and Escape refocuses where asked", () => {
+  const field = document.createElement("textarea");
+  document.body.append(field);
+  const onClose = vi.fn();
+  openPopupMenuAt({ x: 40, y: 50 }, entries, {
+    returnFocus: field,
+    onClose,
+  });
+  const point = document.querySelector<HTMLElement>(".sb-popup-point")!;
+  expect(point.style.left).toBe("40px");
+  expect(point.style.top).toBe("50px");
+  const menu = document.querySelector<HTMLElement>(".sb-dock-menu")!;
+  expect(menu).not.toBeNull();
+  menu.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+  );
+  expect(document.querySelector(".sb-dock-menu")).toBeNull();
+  expect(document.querySelector(".sb-popup-point")).toBeNull();
+  expect(document.activeElement).toBe(field);
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+test("a menu at a point closes on any scroll and when another opens", () => {
+  openPopupMenuAt({ x: 1, y: 2 }, entries);
+  const elsewhere = document.createElement("div");
+  document.body.append(elsewhere);
+  elsewhere.dispatchEvent(new Event("scroll"));
+  expect(document.querySelector(".sb-dock-menu")).toBeNull();
+  expect(document.querySelector(".sb-popup-point")).toBeNull();
+  openPopupMenuAt({ x: 1, y: 2 }, entries);
+  openPopupMenuAt({ x: 3, y: 4 }, entries);
+  expect(document.querySelectorAll(".sb-dock-menu")).toHaveLength(1);
+  expect(document.querySelectorAll(".sb-popup-point")).toHaveLength(1);
 });
