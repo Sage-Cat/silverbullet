@@ -16,7 +16,7 @@ Use **Filter libraries** to narrow the list, as shown above for diagrams. Librar
 When you find one you want, click **Install** and follow its instructions. Libraries can run code in your space, so choose sources you trust. Use the installed library’s ⋯ menu to **Remove** it later. **Check for updates** looks for newer versions. Built-in libraries cannot be removed. [[Workbench/Libraries]] covers the controls in detail.
 
 # Get comfortable
-Open any page with some text, then press **Cmd-,** on macOS or **Ctrl-,** on Windows/Linux to open Configuration in [[Workbench]]. You can also open the command palette with **Cmd-/** or **Ctrl-/** and run **Workbench: Configuration**.
+Open any page with some text, then press **Cmd-,** on macOS or **Ctrl-,** on Windows/Linux to open Configuration in [[Workbench]]. You can also open the command palette with **Cmd-Shift-p** or **Ctrl-Shift-p** and run **Workbench: Configuration**.
 
 Choose **Appearance** in the sidebar. Experiment with the font options. Each change applies and saves right away; a typed value such as the font size saves when you leave the field or press **Enter**.
 

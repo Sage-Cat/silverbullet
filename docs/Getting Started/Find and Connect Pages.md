@@ -28,7 +28,7 @@ Click `Photo Walk` on `Woodland Hike`. You should return to the plan. Look for [
 These are [[Linked Mention|backlinks]]. You wrote the original links, SilverBullet found the reverse references. Linked Mentions are another powerful way for [[Guides/Finding Content]] in your space.
 
 # Graphing it out
-Open `Photo Walk` and press **Cmd-Shift-g** on macOS or **Ctrl-Shift-g** on Windows/Linux, or run `Graph: Explore` from the command palette (**Cmd-/ / Ctrl-/**).
+Open `Photo Walk` and press **Cmd-Shift-g** on macOS or **Ctrl-Shift-g** on Windows/Linux, or run `Graph: Explore` from the command palette (**Cmd-Shift-p / Ctrl-Shift-p**).
 
 This [[Graph View|graph view]] shows connections around the current page. Switch to **Global** to see the pages across your space. Look for `Photo Walk` and `Woodland Hike`, connected by their links. Other pages in your space may appear too.
 

@@ -19,8 +19,8 @@ The same widget can appear in a `${…}` expression inside a page *or* be docked
 * `view.define` dock: a named view placed by your space or a library. Readers can move or close it, and the choice is remembered.
 
 # Built-in views
-* [[Page Picker]]: `Cmd-k`/`Ctrl-k`. The whole space as a modal list, most recently opened first.
-* [[Command Palette]]: `Cmd-/`/`Ctrl-/`. What you ran most recently first, each row showing its key binding.
+* [[Page Picker]]: `Cmd-p`/`Ctrl-p`. The whole space as a modal list, most recently opened first.
+* [[Command Palette]]: `Cmd-Shift-p`/`Ctrl-Shift-p` or `F1`. What you ran most recently first, each row showing its key binding.
 * **Anchor picker**: type `$` into the page picker. Every [[Markdown/Anchor]] in the space, with the line it sits on.
 * **Tag picker** — `Ctrl-Alt-t`, or `#` from the page picker. Every tag, with how many things carry it. Opens as a modal by default. It can move to either sidebar or the bottom panel.
 * ${widgets.commandButton("Navigate: Tree")}: `Cmd-o`/`Ctrl-o`, or `Cmd-Shift-o`/`Ctrl-Shift-o`. The space as a tree in the left sidebar, following the editor as you navigate. Drag rows to move pages, hover or select a row for rename/delete/new-page buttons, `Space` to peek at a row without leaving the panel.
@@ -50,7 +50,7 @@ Use `presentation = { mode = "table" }` to display source objects in a table wit
 For examples with actions and the full option reference, see [[API/widget#Lists, trees and tables]]. Inline views can opt into a filter input. Segments and docking controls belong to panels.
 
 # Using a panel
-* `Up` / `Down` (or `Ctrl-p` / `Ctrl-n`) move the selection, `PageUp` / `PageDown` by five, `Home` / `End` to the ends.
+* `Up` / `Down` (or `Ctrl-n` for down) move the selection, `PageUp` / `PageDown` by five, `Home` / `End` to the ends.
 * `Enter` opens the selected row. `Escape` closes the panel, whether or not you have typed anything.
 * Typing ranks rows fuzzily, highlighting the matched characters in each row’s name, list or tree alike.
 * In a tree, `Right` expands (or steps into) a folder and `Left` collapses it (or steps out to its parent). `Enter` on a plain folder expands it, on a folder that is *also* a page it opens the page.
