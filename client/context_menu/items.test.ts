@@ -172,6 +172,17 @@ test("commands that do not exist leave no item", () => {
   expect(labels(entries)).toEqual(["Cut", "Copy", "Paste", "-", "Insert…"]);
 });
 
+test("Paste is left out when the browser cannot read the clipboard", () => {
+  const entries = editorMenuEntries({
+    ...base,
+    canPaste: false,
+    actions: actions(),
+  });
+  expect(labels(entries)).toContain("Copy");
+  expect(labels(entries)).toContain("Cut");
+  expect(labels(entries)).not.toContain("Paste");
+});
+
 test("page menu: page commands, names and links, then navigation", () => {
   const a = actions();
   const entries = pageMenuEntries({

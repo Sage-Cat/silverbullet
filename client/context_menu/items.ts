@@ -30,6 +30,12 @@ export type EditorMenuInput = {
   link?: LinkTarget;
   /** The caret's line is a task */
   task: boolean;
+  /**
+   * The browser can read the clipboard (the async clipboard API needs HTTPS or
+   * localhost). Without it Paste is left out: Ctrl+V still works. Copy and Cut
+   * fall back to the legacy copy command, so they stay. Defaults to true.
+   */
+  canPaste?: boolean;
   actions: MenuActions;
 };
 
@@ -167,7 +173,18 @@ export function editorMenuEntries(input: EditorMenuInput): PopupEntry[] {
     [
       clip("Cut", "scissors", "Mod-x", actions.cut, true, true),
       clip("Copy", "copy", "Mod-c", actions.copy, true, false),
-      clip("Paste", "clipboard-paste", "Mod-v", actions.paste, false, true),
+      ...(input.canPaste === false
+        ? []
+        : [
+            clip(
+              "Paste",
+              "clipboard-paste",
+              "Mod-v",
+              actions.paste,
+              false,
+              true,
+            ),
+          ]),
       ...commandItem(input, "Editor: Select All", "Select all", "text-select"),
     ],
     [

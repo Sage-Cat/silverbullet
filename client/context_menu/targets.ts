@@ -38,11 +38,20 @@ const NATIVE = [
 ].join(", ");
 const CONTROLS = "input, textarea, select, button";
 
-/** Which menu fits an element that was right clicked */
-export function classifyTarget(target: EventTarget | null): TargetKind {
+/**
+ * Which menu fits an element that was right clicked. `pageEditor` is the page
+ * editor's own `.cm-editor`: any other CodeMirror instance (the Workbench
+ * console, a Lua query field) is a field of its own and stays native.
+ */
+export function classifyTarget(
+  target: EventTarget | null,
+  pageEditor: Element | null,
+): TargetKind {
   if (!(target instanceof Element)) return "skip";
   if (target.closest(OWN_MENU)) return "skip";
   if (target.closest("#sb-top")) return "page";
+  const cm = target.closest(".cm-editor");
+  if (cm && cm !== pageEditor) return "skip";
   const content = target.closest(".cm-content");
   if (content) {
     const widget = target.closest("[contenteditable='false']");
@@ -58,7 +67,7 @@ export function classifyTarget(target: EventTarget | null): TargetKind {
     return "editor";
   }
   if (target.closest(NATIVE)) return "skip";
-  if (target.closest(".cm-editor")) return "editor";
+  if (cm) return "editor";
   return "other";
 }
 

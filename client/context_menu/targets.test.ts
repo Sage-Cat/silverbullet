@@ -2,7 +2,11 @@
 import { EditorState } from "@codemirror/state";
 import { expect, test } from "vitest";
 import { buildExtendedMarkdownLanguage } from "../markdown_parser/parser.ts";
-import { classifyTarget, linkAt } from "./targets.ts";
+import { classifyTarget as classify, linkAt } from "./targets.ts";
+
+// The page editor is the first `.cm-editor` in these fixtures
+const classifyTarget = (target: EventTarget | null) =>
+  classify(target, document.querySelector(".cm-editor"));
 
 function dom(html: string, selector: string): Element {
   document.body.innerHTML = html;
@@ -23,6 +27,17 @@ test("editor text, its margins and the top bar", () => {
   expect(classifyTarget(document.querySelector("#b"))).toBe("page");
   expect(classifyTarget(document.querySelector("#t"))).toBe("page");
   expect(classifyTarget(document.querySelector("#o"))).toBe("other");
+});
+
+test("another CodeMirror instance keeps the browser's menu", () => {
+  const html = `<div class="cm-editor" id="page"><div class="cm-content" contenteditable="true"><div class="cm-line"><span id="p">hi</span></div></div></div>
+    <div class="cm-editor" id="console"><div class="cm-gutters" id="cg"></div><div class="cm-content" contenteditable="true"><div class="cm-line"><span id="c">x</span></div></div></div>`;
+  dom(html, "#p");
+  expect(classifyTarget(document.querySelector("#p"))).toBe("editor");
+  expect(classifyTarget(document.querySelector("#c"))).toBe("skip");
+  expect(classifyTarget(document.querySelector("#cg"))).toBe("skip");
+  // Without a page editor nothing counts as one
+  expect(classify(document.querySelector("#p"), null)).toBe("skip");
 });
 
 test("Excalidraw, frames, fields, links and dialogs stay native", () => {

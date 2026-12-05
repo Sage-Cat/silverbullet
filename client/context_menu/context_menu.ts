@@ -98,7 +98,7 @@ function entriesFor(
   target: EventTarget | null,
   at: { x: number; y: number } | null,
 ): PopupEntry[] {
-  const kind = classifyTarget(target);
+  const kind = classifyTarget(target, client.editorView?.dom ?? null);
   const commands = client.getCommandsByContext(client.ui.viewState.commands);
   switch (kind) {
     case "skip":
@@ -136,6 +136,7 @@ function entriesFor(
         commands,
         hasSelection: !state.selection.main.empty,
         readOnly: state.readOnly || client.isReadOnlyMode(),
+        canPaste: typeof navigator.clipboard?.readText === "function",
         link: state.selection.main.empty ? linkAt(state, pos) : undefined,
         task: !!taskStateOn(state, state.doc.lineAt(pos)),
         actions: menuActions(client, pos),
@@ -179,7 +180,7 @@ export function installContextMenu(client: Client): () => void {
   // and the field's blur would take focus back from the menu
   const onMouseDown = (event: MouseEvent) => {
     if (event.button !== 2 || event.shiftKey || event.defaultPrevented) return;
-    if (classifyTarget(event.target) === "page") event.preventDefault();
+    if (classifyTarget(event.target, null) === "page") event.preventDefault();
   };
   // The Menu key and Shift+F10 open it at the caret
   const onKeyDown = (event: KeyboardEvent) => {
@@ -187,8 +188,14 @@ export function installContextMenu(client: Client): () => void {
       event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey);
     if (!menuKey || event.defaultPrevented) return;
     const target = event.target;
-    if (!(target instanceof Element) || !target.closest(".cm-content")) return;
     const view = client.editorView;
+    if (
+      !(target instanceof Element) ||
+      !view ||
+      !view.contentDOM.contains(target)
+    ) {
+      return;
+    }
     const coords = view.coordsAtPos(view.state.selection.main.head);
     const where = coords
       ? { x: coords.left, y: coords.bottom }
