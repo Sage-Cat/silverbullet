@@ -239,6 +239,10 @@ export function buildSharedEditorExtensions(
     drawSelection(
       globalThis.sbRuntime?.unseen ? { cursorBlinkRate: 0 } : undefined,
     ),
+    // Several cursors (Ctrl-D adds the next occurrence), as in an IDE. Only
+    // Alt-click adds one: Ctrl/Cmd-click keeps following links.
+    EditorState.allowMultipleSelections.of(true),
+    EditorView.clickAddsSelectionRange.of((event) => event.altKey),
     selectionEdges,
     selectedWidgets,
     sentenceCasePhrases,

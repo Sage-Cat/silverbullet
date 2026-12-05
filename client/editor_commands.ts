@@ -560,7 +560,16 @@ export function registerEditorCommands(
     key: "Escape",
     requireEditor: "page",
     disableInVim: true,
-    run: async () => closeCompletion(view()),
+    run: async () => {
+      // Escape also drops extra cursors, keeping the main one
+      if (closeCompletion(view())) return true;
+      const { selection } = view().state;
+      if (selection.ranges.length > 1) {
+        view().dispatch({ selection: selection.asSingle() });
+        return true;
+      }
+      return false;
+    },
   });
 
   hook.registerCommand({

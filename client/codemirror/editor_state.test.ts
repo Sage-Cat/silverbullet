@@ -553,3 +553,25 @@ test("a read-only editor rejects changes but allows selection and external updat
     warn.mockRestore();
   }
 });
+
+test("pages allow several cursors, added with Alt-click but not Ctrl/Cmd-click", () => {
+  const state = createEditorState(
+    clientStub(),
+    { kind: "page", pageName: "Example" },
+    "one two one",
+    false,
+    EditorSelection.single(0, 3),
+  );
+  const next = state.update({
+    selection: EditorSelection.create([
+      EditorSelection.range(0, 3),
+      EditorSelection.range(8, 11),
+    ]),
+  }).state;
+  expect(next.selection.ranges).toHaveLength(2);
+  const adds = state.facet(EditorView.clickAddsSelectionRange)[0];
+  const click = (mods: object) => adds({ altKey: false, ...mods } as any);
+  expect(click({ altKey: true })).toBe(true);
+  expect(click({ ctrlKey: true })).toBe(false);
+  expect(click({ metaKey: true })).toBe(false);
+});
