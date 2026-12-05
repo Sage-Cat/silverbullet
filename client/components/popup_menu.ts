@@ -55,7 +55,11 @@ export type PopupMenuOptions<Id extends string = string> = {
    * focus leaving, a scroll, another popup opening or the returned function
    */
   onClose?: () => void;
+  /** Where Escape puts focus back; the anchor when not given */
+  returnFocus?: HTMLElement;
 };
+
+const POINT_ANCHOR_CLASS = "sb-popup-point";
 
 let closeOpen: (() => void) | undefined;
 let openAnchor: HTMLElement | undefined;
@@ -79,6 +83,30 @@ export function togglePopupMenu<Id extends string>(
 }
 
 /**
+ * `openPopupMenu` at a point in viewport coordinates (a context menu opens at
+ * the pointer). The menu hangs from the point, shifted to stay on screen, and
+ * closes on any scroll. Escape returns focus to `options.returnFocus`.
+ */
+export function openPopupMenuAt<Id extends string>(
+  point: { x: number; y: number },
+  entries: PopupEntry<Id>[],
+  options: PopupMenuOptions<Id> = {},
+): () => void {
+  const anchor = document.createElement("span");
+  anchor.className = POINT_ANCHOR_CLASS;
+  anchor.style.cssText = `position:fixed;width:0;height:0;pointer-events:none;left:${point.x}px;top:${point.y}px`;
+  document.body.append(anchor);
+  return openPopupMenu(anchor, entries, {
+    align: "start",
+    ...options,
+    onClose: () => {
+      anchor.remove();
+      options.onClose?.();
+    },
+  });
+}
+
+/**
  * Opens a menu under `anchor`, closing any other popup menu; returns its close
  * function. A submenu entry opens its own menu beside its row on hover, Enter,
  * Space or →; ← or Escape closes it back to the row.
@@ -88,7 +116,13 @@ export function openPopupMenu<Id extends string>(
   entries: PopupEntry<Id>[],
   options: PopupMenuOptions<Id> = {},
 ): () => void {
-  const { onPick, className = "", align = "end", onClose } = options;
+  const {
+    onPick,
+    className = "",
+    align = "end",
+    onClose,
+    returnFocus,
+  } = options;
   closeOpen?.();
   // The open menus: the top one, then each open submenu
   const levels: { menu: HTMLElement; row?: HTMLElement }[] = [];
@@ -278,7 +312,14 @@ export function openPopupMenu<Id extends string>(
   // sideways nudge of a sibling widget) leaves the menu where it belongs.
   const onScroll = (e: Event) => {
     const target = e.target;
-    if (target instanceof Node && !target.contains(anchor)) return;
+    // A menu at a point has no element to move with: any scroll closes it
+    if (
+      !anchor.classList.contains(POINT_ANCHOR_CLASS) &&
+      target instanceof Node &&
+      !target.contains(anchor)
+    ) {
+      return;
+    }
     close();
   };
   // relatedTarget is null when a click lands on something unfocusable (or on a
@@ -306,7 +347,7 @@ export function openPopupMenu<Id extends string>(
       closeOpen = undefined;
       openAnchor = undefined;
     }
-    if (refocus) anchor.focus();
+    if (refocus) (returnFocus ?? anchor).focus();
     if (notify) onClose?.();
   }
   const closeMenu = () => close();
