@@ -430,7 +430,7 @@ export function registerEditorCommands(
   });
   hook.registerCommand({
     name: "Editor: Select Line End",
-    key: ["Shift-End", "Shift-Ctrl-e"],
+    key: "Shift-End",
     mac: ["Shift-End", "Shift-Ctrl-e"],
     requireEditor: "page",
     disableInVim: true,

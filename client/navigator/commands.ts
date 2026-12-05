@@ -18,6 +18,8 @@ export function registerNavigatorCommands(
     name: "Navigate: Tree",
     key: "Ctrl-Shift-e",
     mac: "Cmd-Shift-e",
+    // Not in a document editor: its own Ctrl-Shift-e (e.g. an export) wins.
+    requireEditor: "page",
     menu: { location: "view", group: "1_views", order: 0, label: "Space Tree" },
     run: openCommand("std.spaceTree"),
   });
