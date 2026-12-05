@@ -373,6 +373,8 @@ export function createCommands({
   return {
     ...tree,
     close,
+    closesOnSelect,
+    focusEditor: () => editor.focus(),
     runCreate,
     selectedObj,
     pickSegment,

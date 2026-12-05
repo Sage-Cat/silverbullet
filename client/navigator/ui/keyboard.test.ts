@@ -22,6 +22,8 @@ function makeCmd(
     };
   return {
     close: record("close"),
+    focusEditor: record("focusEditor"),
+    closesOnSelect: false,
     runCreate: record("runCreate"),
     selectedObj: record(
       "selectedObj",
@@ -282,15 +284,20 @@ function makeTreeCtx(
     expanded = [],
     treeFiltering = false,
     createSelectedInTree = false,
+    phrase = "",
+    closesOnSelect = false,
   }: {
     nodes: TreeNode[];
     selected: string;
     expanded?: string[];
     treeFiltering?: boolean;
     createSelectedInTree?: boolean;
+    phrase?: string;
+    closesOnSelect?: boolean;
   },
 ): KeyContext {
-  const ctx = makeCtx(trace);
+  const ctx = makeCtx(trace, { phrase });
+  (ctx.cmd as any).closesOnSelect = closesOnSelect;
   const index = nodes.findIndex((node) => node.path === selected);
   return {
     ...ctx,
@@ -379,6 +386,61 @@ describe("tree keys", () => {
     handleKeyDown(e, makeTreeCtx(trace, { nodes, selected: "Journal" }));
     expect(trace).toEqual([]);
     expect(prevented()).toBe(true);
+  });
+
+  it("leaves Alt/Ctrl/Meta arrows to the history chords", () => {
+    for (const mods of [
+      { altKey: true, ctrlKey: true },
+      { altKey: true, metaKey: true },
+      { altKey: true },
+      { ctrlKey: true },
+    ]) {
+      for (const key of ["ArrowLeft", "ArrowRight"]) {
+        const trace: Trace = [];
+        const { e, prevented } = press({ key, ...mods });
+        handleKeyDown(
+          e,
+          makeTreeCtx(trace, {
+            nodes,
+            selected: "Journal",
+            expanded: ["Journal"],
+          }),
+        );
+        expect(trace).toEqual([]);
+        expect(prevented()).toBe(false);
+      }
+    }
+  });
+
+  it("clears the filter on Escape in a docked tree, then focuses the page", () => {
+    const trace: Trace = [];
+    const filtered = press({ key: "Escape" });
+    handleKeyDown(
+      filtered.e,
+      makeTreeCtx(trace, { nodes, selected: "Journal", phrase: "jo" }),
+    );
+    expect(trace).toEqual(["setPhrase()"]);
+    expect(filtered.prevented()).toBe(true);
+    const empty: Trace = [];
+    handleKeyDown(
+      press({ key: "Escape" }).e,
+      makeTreeCtx(empty, { nodes, selected: "Journal" }),
+    );
+    expect(empty).toEqual(["focusEditor"]);
+  });
+
+  it("still closes a popup tree on Escape", () => {
+    const trace: Trace = [];
+    handleKeyDown(
+      press({ key: "Escape" }).e,
+      makeTreeCtx(trace, {
+        nodes,
+        selected: "Journal",
+        phrase: "jo",
+        closesOnSelect: true,
+      }),
+    );
+    expect(trace).toEqual(["close"]);
   });
 
   it("hands the selected node to selectTreeNode on Enter, folder or page", () => {

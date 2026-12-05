@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import yaml from "js-yaml";
 import { expect, test } from "vitest";
-import type { Command } from "../types/command.ts";
+import type { Command } from "./types/command.ts";
 import { CommandHook } from "./plugos/hooks/command.ts";
 import { registerEditorCommands } from "./editor_commands.ts";
 import { registerNavigatorCommands } from "./navigator/commands.ts";

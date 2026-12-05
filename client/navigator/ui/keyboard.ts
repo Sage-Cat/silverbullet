@@ -219,7 +219,11 @@ function updateInteraction(e: KeyboardEvent, ctx: KeyContext) {
   if (
     NAV_KEYS.has(e.key) ||
     (e.ctrlKey && e.key === "n") ||
-    (derived.isTreeMode && (e.key === "ArrowLeft" || e.key === "ArrowRight"))
+    (derived.isTreeMode &&
+      (e.key === "ArrowLeft" || e.key === "ArrowRight") &&
+      !e.altKey &&
+      !e.ctrlKey &&
+      !e.metaKey)
   ) {
     interaction.current = "navigating";
   } else if (
@@ -263,7 +267,23 @@ function treeKeyDown(e: KeyboardEvent, ctx: KeyContext) {
   }
   if (e.key === "Escape") {
     e.preventDefault();
-    void cmd.close();
+    if (cmd.closesOnSelect) {
+      void cmd.close();
+    } else if (phrase !== "") {
+      // A docked panel stays: Escape clears the filter, then hands the
+      // keyboard back to the page.
+      setPhrase("");
+    } else {
+      void cmd.focusEditor();
+    }
+    return;
+  }
+  // Alt/Ctrl/Meta arrows are global chords (history back/forward), not row
+  // navigation.
+  if (
+    (e.key === "ArrowLeft" || e.key === "ArrowRight") &&
+    (e.altKey || e.ctrlKey || e.metaKey)
+  ) {
     return;
   }
   if (e.key === "ArrowUp") {

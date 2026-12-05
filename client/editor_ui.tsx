@@ -53,6 +53,7 @@ import {
   useNavigatorDockTarget,
   useNavigatorSlot,
 } from "./navigator/ui/slots.ts";
+import { fieldHandlesNatively } from "./lib/field_keys.ts";
 import { loadProfile, type ProfileState } from "./profile.ts";
 import reducer from "./reducer.ts";
 import {
@@ -111,22 +112,7 @@ export class MainUI {
         ) {
           // Let native fields handle typing, navigation, and editing shortcuts while
           // forwarding command shortcuts such as Cmd-K.
-          const cmd = ev.metaKey || ev.ctrlKey;
-          const key = ev.key.toLowerCase();
-          const fieldHandlesNatively =
-            !cmd ||
-            ["a", "c", "v", "x", "z", "y"].includes(key) ||
-            [
-              "arrowleft",
-              "arrowright",
-              "arrowup",
-              "arrowdown",
-              "home",
-              "end",
-              "backspace",
-              "delete",
-            ].includes(key);
-          if (fieldHandlesNatively) {
+          if (fieldHandlesNatively(ev)) {
             return;
           }
         }
