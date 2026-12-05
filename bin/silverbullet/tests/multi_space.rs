@@ -542,7 +542,7 @@ fn custom_hostname_prefixes_route_without_cross_host_fallback() {
 }
 
 /// A server whose `users.json` is `{}` has no accounts: its public spaces are
-/// served, and the Dashboard only explains there is nothing to log in to.
+/// served, and the Dashboard lists the spaces a visitor can open.
 #[test]
 fn accountless_server_serves_public_space() {
     let root = tempfile::tempdir().unwrap();
@@ -596,8 +596,15 @@ fn accountless_server_serves_public_space() {
     let dashboard = client.get(format!("{base}/.dashboard/")).send().unwrap();
     assert_eq!(dashboard.status().as_u16(), 200);
     let html = dashboard.text().unwrap();
-    assert!(html.contains("no accounts"), "{html}");
-    assert!(html.contains("editing spaces.json"), "{html}");
+    assert!(html.contains("<title>Spaces</title>"), "{html}");
+    assert!(html.contains("href=\"&#x2f;\""), "{html}");
+    assert!(
+        html.contains("<span class=\"sb-space-name\">Root</span>"),
+        "{html}"
+    );
+    assert!(!html.contains("Hidden"), "{html}");
+    assert!(!html.contains("no accounts"), "{html}");
+    assert!(!html.contains("spaces&#x2f;root"), "{html}");
 
     // The space's own sign-in page says the same instead of offering a form.
     let auth = client.get(format!("{base}/.auth")).send().unwrap();

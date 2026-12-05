@@ -371,22 +371,80 @@ async fn handle_asset(
     }
 }
 
-/// The Dashboard of a server with no accounts: nobody can log in, so every
-/// path explains that, in the Dashboard's look (its stylesheet comes from the
-/// same asset route).
+/// Where a space is reached, as a link and as text to show. A host-bound space
+/// on another host links to that host, keeping the port the visitor used.
+fn space_address(binding: &crate::multi::config::Binding, headers: &HeaderMap) -> (String, String) {
+    let prefix = binding.prefix();
+    let path = if prefix.is_empty() {
+        "/".to_string()
+    } else {
+        format!("{prefix}/")
+    };
+    let Some(host) = binding.host() else {
+        return (path.clone(), path);
+    };
+    let header_host = request_host(headers);
+    let (name, port) = match header_host.rsplit_once(':') {
+        Some((name, port)) if !port.is_empty() && port.chars().all(|c| c.is_ascii_digit()) => {
+            (name, format!(":{port}"))
+        }
+        _ => (header_host.as_str(), String::new()),
+    };
+    if host.eq_ignore_ascii_case(name) {
+        return (path.clone(), path);
+    }
+    let url = format!("{host}{port}{path}");
+    (format!("//{url}"), url)
+}
+
+/// Every space a visitor may open on a server with no accounts, as cards.
+/// Only names and addresses are shown, never folders.
+fn render_space_picker(state: &DashboardState, headers: &HeaderMap) -> Response {
+    use minijinja::{context, AutoEscape, Environment};
+    const TEMPLATE: &str = include_str!("../../../client/html/spaces.html");
+    let spaces: Vec<_> = state
+        .manager
+        .list_accessible("", false)
+        .into_iter()
+        .map(|space| {
+            let (href, url) = space_address(&space.binding, headers);
+            context! { name => space.name, href, url }
+        })
+        .collect();
+    let mut env = Environment::new();
+    env.set_auto_escape_callback(|_| AutoEscape::Html);
+    let assets = format!("{DASHBOARD_PREFIX}/assets/");
+    match env.render_str(TEMPLATE, context! { assets, title => "Spaces", spaces }) {
+        Ok(body) => (StatusCode::OK, axum::response::Html(body)).into_response(),
+        Err(err) => {
+            tracing::error!("spaces.html template render failed: {err}");
+            (StatusCode::INTERNAL_SERVER_ERROR, "Spaces").into_response()
+        }
+    }
+}
+
+/// The Dashboard of a server with no accounts: nobody can log in, so it is a
+/// picker of the spaces a visitor can open, in the Dashboard's look (its
+/// stylesheet comes from the same asset route). A published site keeps the
+/// plain notice.
 pub fn build_accountless_dashboard_router(state: Arc<DashboardState>) -> Router {
-    use crate::handlers::notice_page::{NoticeMessage, NoticePage};
     Router::new()
         .route("/assets/{file}", get(handle_asset))
-        .fallback(|State(state): State<Arc<DashboardState>>| async move {
-            NoticePage {
-                assets: &format!("{DASHBOARD_PREFIX}/assets/"),
-                title: "No accounts",
-                message: NoticeMessage::Text(state.users.no_accounts_notice()),
-                action: None,
-            }
-            .into_response(StatusCode::OK)
-        })
+        .fallback(
+            |State(state): State<Arc<DashboardState>>, headers: HeaderMap| async move {
+                if state.users.is_published() {
+                    use crate::handlers::notice_page::{NoticeMessage, NoticePage};
+                    return NoticePage {
+                        assets: &format!("{DASHBOARD_PREFIX}/assets/"),
+                        title: "No accounts",
+                        message: NoticeMessage::Text(state.users.no_accounts_notice()),
+                        action: None,
+                    }
+                    .into_response(StatusCode::OK);
+                }
+                render_space_picker(&state, &headers)
+            },
+        )
         .with_state(state)
 }
 
@@ -453,6 +511,32 @@ mod tests {
                 },
             )
         }
+    }
+
+    #[test]
+    fn space_address_links_by_prefix_and_host() {
+        let mut headers = HeaderMap::new();
+        headers.insert(header::HOST, "main.test:3104".parse().unwrap());
+        let prefix = Binding::Prefix {
+            prefix: "/work".into(),
+        };
+        assert_eq!(
+            space_address(&prefix, &headers),
+            ("/work/".into(), "/work/".into())
+        );
+        let same = Binding::Host {
+            host: "main.test".into(),
+            prefix: String::new(),
+        };
+        assert_eq!(space_address(&same, &headers), ("/".into(), "/".into()));
+        let other = Binding::Host {
+            host: "notes.test".into(),
+            prefix: "/a".into(),
+        };
+        assert_eq!(
+            space_address(&other, &headers),
+            ("//notes.test:3104/a/".into(), "notes.test:3104/a/".into())
+        );
     }
 
     fn setup() -> (tempfile::TempDir, Router) {
