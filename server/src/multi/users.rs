@@ -409,11 +409,17 @@ impl UserStore {
         self.read().users.is_empty()
     }
 
+    /// True for a published site (`silverbullet publish`), whose store lives
+    /// in memory rather than in `users.json`.
+    pub fn is_published(&self) -> bool {
+        self.path.is_none()
+    }
+
     /// What sign-in pages say when there are no accounts. Only a published
     /// site (`silverbullet publish`) keeps its store in memory; anywhere else
     /// the operator adds accounts through `users.json`.
     pub fn no_accounts_notice(&self) -> &'static str {
-        if self.path.is_none() {
+        if self.is_published() {
             "This site is published read-only, so there is nothing to log in to."
         } else {
             "This server has no accounts, so there is nothing to log in to. \

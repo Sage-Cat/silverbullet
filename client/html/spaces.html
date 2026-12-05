@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ title }}</title>
+    <link rel="icon" type="image/png" href="{{ assets }}favicon-96x96.png" sizes="96x96" />
+    <style>
+      body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+      .sb-space-picker { max-width: 560px; }
+      .sb-space-picker ul { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 10px; }
+      .sb-space-picker a.sb-space-card {
+        display: flex; flex-direction: column; gap: 2px; padding: 12px 16px;
+        border: 1px solid var(--ui-surface-border-color); border-radius: var(--ui-radius-sm, 6px);
+        background: var(--root-background-color); color: var(--ui-surface-color); text-decoration: none;
+      }
+      .sb-space-picker a.sb-space-card:hover,
+      .sb-space-picker a.sb-space-card:focus-visible {
+        border-color: var(--ui-accent-text-color); background: var(--ui-accent-surface-color);
+      }
+      .sb-space-picker .sb-space-name { font-weight: 650; font-size: 16px; }
+      .sb-space-picker .sb-space-url { color: var(--subtle-color); font-size: 13px; font-family: var(--ui-monospace-font, monospace); }
+    </style>
+    <link rel="stylesheet" href="{{ assets }}app.css" />
+  </head>
+  <body class="sb-standalone sb-page">
+    <header class="sb-auth-header">
+      <div class="sb-auth-brand">
+        <img src="{{ assets }}logo-dock-96x96.png" alt="" width="26" height="26" />
+        <span>SilverBullet</span>
+      </div>
+    </header>
+    <main class="sb-auth-content sb-space-picker">
+      <h1>{{ title }}</h1>
+      {% if spaces %}
+      <ul>
+        {% for space in spaces %}
+        <li>
+          <a class="sb-space-card" href="{{ space.href }}">
+            <span class="sb-space-name">{{ space.name }}</span>
+            <span class="sb-space-url">{{ space.url }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="sb-auth-description">No space on this server is open to visitors.</p>
+      {% endif %}
+    </main>
+  </body>
+</html>

@@ -11,6 +11,7 @@ import type { DataStore } from "./data/datastore.ts";
 import type { DataStoreMQ } from "./data/mq.datastore.ts";
 import type { ObjectIndex } from "./data/object_index.ts";
 import { registerEditorCommands } from "./editor_commands.ts";
+import { registerSwitchSpaceCommand } from "./switch_space_command.ts";
 import type { EventInterest } from "./event_interest.ts";
 import { recordMark } from "./lib/perf.ts";
 import { setRevisionsAvailable } from "./navigator/builtins.ts";
@@ -215,6 +216,7 @@ export class ClientSystem {
       !!this.client.bootConfig.accountManaged,
     );
     registerEditorCommands(client, this.commandHook);
+    registerSwitchSpaceCommand(this.commandHook, this.client.bootConfig);
     const { builder } = registerWorkbenchCommands(client, this.commandHook);
     const gitAvailable =
       !!this.client.bootConfig.revisions &&
