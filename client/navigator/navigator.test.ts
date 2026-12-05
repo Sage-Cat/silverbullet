@@ -343,11 +343,16 @@ test("Revision: Create snapshot surfaces a server refusal as an error", async ()
   expect(events.dispatchEvent).not.toHaveBeenCalled();
 });
 
-test("the space tree keeps both of its chords, on either platform", async () => {
-  const tree = (await registeredCommands()).get("Navigate: Tree");
+test("the space tree and the sidebar toggles use the IDE chords, on either platform", async () => {
+  const commands = await registeredCommands();
+  const tree = commands.get("Navigate: Tree");
+  const left = commands.get("Navigate: Toggle Left Sidebar");
+  const right = commands.get("Navigate: Toggle Right Sidebar");
 
-  expect(tree.key).toEqual(["Ctrl-o", "Ctrl-Shift-o"]);
-  expect(tree.mac).toEqual(["Cmd-o", "Cmd-Shift-o"]);
+  expect(tree.key).toBe("Ctrl-Shift-e");
+  expect(tree.mac).toBe("Cmd-Shift-e");
+  expect([left.key, left.mac]).toEqual(["Ctrl-b", "Cmd-b"]);
+  expect([right.key, right.mac]).toEqual(["Ctrl-Shift-b", "Cmd-Shift-b"]);
 });
 
 test("defineView registers the view and mirrors its command into config", async () => {
@@ -689,3 +694,38 @@ test.each([undefined, "modal", "bhs"])(
     }
   },
 );
+
+test("toggleSidebar hides the side view and brings the same one back", async () => {
+  const nav = await freshNavigator();
+  registry.resolveMeta.mockImplementation(() => ({
+    dock: "rhs",
+    refreshOn: [],
+  }));
+  registry.allViewNames.mockReturnValue(["history"]);
+
+  // Nothing there yet: the first view docked on that side opens
+  expect(await nav.toggleSidebar("rhs")).toBe("opened");
+  expect(slots.showSlot).toHaveBeenLastCalledWith(
+    "rhs",
+    expect.anything(),
+    expect.objectContaining({ view: "history" }),
+    false,
+  );
+  expect(await nav.toggleSidebar("rhs")).toBe("closed");
+  expect(slots.hideSlot).toHaveBeenCalledWith("rhs");
+
+  registry.allViewNames.mockReturnValue([]);
+  expect(await nav.toggleSidebar("rhs")).toBe("opened");
+});
+
+test("toggleSidebar reports when no view belongs to the side", async () => {
+  const nav = await freshNavigator();
+  registry.resolveMeta.mockImplementation(() => ({
+    dock: "lhs",
+    refreshOn: [],
+  }));
+  registry.allViewNames.mockReturnValue(["tree"]);
+
+  expect(await nav.toggleSidebar("rhs")).toBe("none");
+  expect(await nav.toggleSidebar("lhs", "tree")).toBe("opened");
+});

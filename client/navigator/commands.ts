@@ -5,7 +5,7 @@ import {
   space,
 } from "@silverbulletmd/silverbullet/syscalls";
 import type { CommandHook } from "../plugos/hooks/command.ts";
-import { openCommand } from "./navigator.ts";
+import { openCommand, toggleSidebar } from "./navigator.ts";
 import { REVISIONS_CHANGED_EVENT, requestGitSync } from "./views/revisions.ts";
 
 /** The built-in navigator views that come with a command of their own. */
@@ -16,10 +16,28 @@ export function registerNavigatorCommands(
 ): void {
   hook.registerCommand({
     name: "Navigate: Tree",
-    key: ["Ctrl-o", "Ctrl-Shift-o"],
-    mac: ["Cmd-o", "Cmd-Shift-o"],
+    key: "Ctrl-Shift-e",
+    mac: "Cmd-Shift-e",
     menu: { location: "view", group: "1_views", order: 0, label: "Space Tree" },
     run: openCommand("std.spaceTree"),
+  });
+  hook.registerCommand({
+    name: "Navigate: Toggle Left Sidebar",
+    key: "Ctrl-b",
+    mac: "Cmd-b",
+    run: async () => {
+      await toggleSidebar("lhs", "std.spaceTree");
+    },
+  });
+  hook.registerCommand({
+    name: "Navigate: Toggle Right Sidebar",
+    key: "Ctrl-Shift-b",
+    mac: "Cmd-Shift-b",
+    run: async () => {
+      if ((await toggleSidebar("rhs")) === "none") {
+        await editor.flashNotification("No view is docked on the right");
+      }
+    },
   });
   if (gitAvailable) {
     hook.registerCommand({

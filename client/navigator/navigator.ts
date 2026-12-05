@@ -264,6 +264,43 @@ export async function toggleMobileDock(
   });
 }
 
+// The view each side dock last held before it was toggled shut, so toggling
+// brings the same view back.
+const lastSideView = new Map<string, string>();
+
+/**
+ * Hides the view in a side dock, or brings back the one it last held (else
+ * `fallback`, else the first view whose dock it is). The editor keeps focus
+ * either way, like a sidebar toggle in an IDE. Returns whether it opened.
+ */
+export async function toggleSidebar(
+  slot: "lhs" | "rhs",
+  fallback?: string,
+): Promise<"opened" | "closed" | "none"> {
+  const shown = lifecycle.current(slot)?.view;
+  if (shown) {
+    lastSideView.set(slot, shown);
+    if (isNarrowScreen()) {
+      await toggleMobileDock(slot, shown);
+    } else {
+      await lifecycle.hide(slot);
+    }
+    return "closed";
+  }
+  let name = lastSideView.get(slot) ?? fallback;
+  if (!name) {
+    for (const candidate of allViewNames().sort()) {
+      if ((await resolvedDock(candidate)) === slot) {
+        name = candidate;
+        break;
+      }
+    }
+  }
+  if (!name) return "none";
+  const opened = (await openWithFocus(name, { focus: false })).opened;
+  return opened ? "opened" : "none";
+}
+
 export async function moveDock(name: string, dock: string): Promise<void> {
   const meta = resolveMeta(name);
   if (!meta) return;

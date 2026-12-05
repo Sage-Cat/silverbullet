@@ -30,6 +30,16 @@ functions:
       menu: { location: navigate, group: "2_picker", order: 3, label: "Tag..." }
 
   # Page operations
+  # F2, as in an IDE's explorer: renames the page or document being edited. It
+  # runs the same commands as the palette's rename entries.
+  renameCurrent:
+    path: "./page.ts:renameCurrent"
+    command:
+      name: "Page: Rename Current"
+      key: F2
+      mac: F2
+      hide: true
+      requireMode: rw
   deletePage:
     path: "./page.ts:deletePage"
     command:
@@ -135,6 +145,8 @@ functions:
     path: "./editor.ts:moveToLineCommand"
     command:
       name: "Navigate: To Line"
+      key: "Ctrl-g"
+      mac: "Ctrl-g"
       requireEditor: page
       menu: { location: navigate, group: "3_jump", order: 3, label: "Go to Line..." }
 
@@ -154,7 +166,7 @@ functions:
     path: "./navigate.ts:navigateBack"
     command:
       name: "Navigate: Back in History"
-      key: "Alt-ArrowLeft"
+      key: "Ctrl-Alt-ArrowLeft"
       mac: "Cmd-["
       menu: { location: navigate, group: "1_home", order: 2, label: "Back" }
 
@@ -162,7 +174,7 @@ functions:
     path: "./navigate.ts:navigateForward"
     command:
       name: "Navigate: Forward in History"
-      key: "Alt-ArrowRight"
+      key: "Ctrl-Alt-ArrowRight"
       mac: "Cmd-]"
       menu: { location: navigate, group: "1_home", order: 3, label: "Forward" }
 
@@ -250,8 +262,8 @@ functions:
     path: ./text.ts:wrapSelection
     command:
       name: "Text: Bold"
-      key: "Ctrl-b"
-      mac: "Cmd-b"
+      key: "Ctrl-Alt-b"
+      mac: "Cmd-Alt-b"
       wrapper: "**"
       requireMode: rw
       requireEditor: page
@@ -320,6 +332,8 @@ functions:
     path: "./comments.ts:commentSelection"
     command:
       name: "Comment: Selection"
+      key: "Ctrl-/"
+      mac: "Cmd-/"
       requireMode: rw
       requireEditor: page
 

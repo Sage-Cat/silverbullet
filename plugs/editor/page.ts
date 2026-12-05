@@ -1,6 +1,16 @@
 import { notFoundError } from "@silverbulletmd/silverbullet/constants";
 import { leaveBeforeDeleting } from "@silverbulletmd/silverbullet/lib/leave_deleted";
-import { editor, space } from "@silverbulletmd/silverbullet/syscalls";
+import { editor, space, system } from "@silverbulletmd/silverbullet/syscalls";
+
+export async function renameCurrent() {
+  const path = await editor.getCurrentPath();
+  await system.invokeFunction(
+    path.endsWith(".md")
+      ? "index.renamePageCommand"
+      : "index.renameDocumentCommand",
+    {},
+  );
+}
 
 export async function deletePage() {
   const pageName = await editor.getCurrentPage();

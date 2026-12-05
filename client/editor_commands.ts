@@ -19,6 +19,8 @@ import {
   cursorLineUp,
   cursorPageDown,
   cursorPageUp,
+  copyLineDown,
+  copyLineUp,
   deleteCharBackward,
   deleteCharForward,
   deleteGroupBackward,
@@ -37,6 +39,7 @@ import {
   selectDocStart,
   selectGroupLeft,
   selectGroupRight,
+  selectLine,
   selectLineBoundaryLeft,
   selectLineBoundaryRight,
   selectLineDown,
@@ -48,7 +51,7 @@ import {
   transposeChars,
   undo,
 } from "@codemirror/commands";
-import { openSearchPanel } from "@codemirror/search";
+import { openSearchPanel, selectNextOccurrence } from "@codemirror/search";
 import { EditorSelection } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import type { FilterOption } from "@silverbulletmd/silverbullet/type/client";
@@ -185,7 +188,7 @@ export function registerEditorCommands(
 
   hook.registerCommand({
     name: "Editor: Delete Char Backward",
-    key: ["Backspace", "Ctrl-h"],
+    key: "Backspace",
     mac: ["Backspace", "Ctrl-h"],
     requireMode: "rw",
     requireEditor: "page",
@@ -327,7 +330,7 @@ export function registerEditorCommands(
 
   hook.registerCommand({
     name: "Editor: Cursor Line Up",
-    key: ["ArrowUp", "Ctrl-p"],
+    key: "ArrowUp",
     mac: "ArrowUp",
     requireEditor: "page",
     disableInVim: true,
@@ -451,7 +454,7 @@ export function registerEditorCommands(
   });
   hook.registerCommand({
     name: "Editor: Select Line Up",
-    key: ["Shift-ArrowUp", "Shift-Ctrl-p"],
+    key: "Shift-ArrowUp",
     mac: "Shift-ArrowUp",
     requireEditor: "page",
     disableInVim: true,
@@ -528,7 +531,7 @@ export function registerEditorCommands(
   });
   hook.registerCommand({
     name: "Editor: Redo",
-    key: "Ctrl-y",
+    key: ["Ctrl-y", "Ctrl-Shift-z"],
     mac: "Cmd-Shift-z",
     requireMode: "rw",
     requireEditor: "page",
@@ -538,7 +541,8 @@ export function registerEditorCommands(
 
   hook.registerCommand({
     name: "Delete Line",
-    key: "Ctrl-d",
+    key: "Ctrl-Shift-k",
+    mac: "Cmd-Shift-k",
     requireMode: "rw",
     requireEditor: "page",
     run: async () => deleteLine(view()),
@@ -561,8 +565,8 @@ export function registerEditorCommands(
 
   hook.registerCommand({
     name: "Open Command Palette",
-    key: "Ctrl-/",
-    mac: "Cmd-/",
+    key: ["Ctrl-Shift-p", "F1"],
+    mac: ["Cmd-Shift-p", "F1"],
     menu: { location: "file", group: "3_palette", label: "Command Palette..." },
     opensInput: true,
     run: async () => {
@@ -572,8 +576,8 @@ export function registerEditorCommands(
   });
   hook.registerCommand({
     name: "Navigate: Page Picker",
-    key: "Ctrl-k",
-    mac: "Cmd-k",
+    key: ["Ctrl-p", "Ctrl-o"],
+    mac: ["Cmd-p", "Cmd-o"],
     menu: [
       { location: "file", group: "1_new", order: 2, label: "Open Page..." },
       { location: "navigate", group: "2_picker", order: 1, label: "Page..." },
@@ -586,8 +590,8 @@ export function registerEditorCommands(
   });
   hook.registerCommand({
     name: "Navigate: Library Page Picker",
-    key: "Ctrl-Shift-k",
-    mac: "Cmd-Shift-k",
+    key: "Ctrl-Alt-k",
+    mac: "Cmd-Alt-k",
     priority: 2,
     menu: {
       location: "navigate",
@@ -644,6 +648,59 @@ export function registerEditorCommands(
     },
   });
   hook.registerCommand({
+    name: "Editor: Replace in Page",
+    key: "Ctrl-h",
+    mac: "Cmd-Alt-f",
+    requireMode: "rw",
+    requireEditor: "page",
+    menu: {
+      location: "edit",
+      group: "3_find",
+      order: 3,
+      label: "Replace in Page...",
+    },
+    run: async () => {
+      openSearchPanel(view());
+      // The panel opens on the search field; the replace field is next to it.
+      requestAnimationFrame(() =>
+        view()
+          .dom.querySelector<HTMLInputElement>(".cm-search input[name=replace]")
+          ?.focus(),
+      );
+      return false;
+    },
+  });
+  hook.registerCommand({
+    name: "Editor: Select Line",
+    key: "Ctrl-l",
+    mac: "Cmd-l",
+    requireEditor: "page",
+    run: async () => selectLine(view()),
+  });
+  hook.registerCommand({
+    name: "Editor: Select Next Occurrence",
+    key: "Ctrl-d",
+    mac: "Cmd-d",
+    requireEditor: "page",
+    run: async () => selectNextOccurrence(view()),
+  });
+  hook.registerCommand({
+    name: "Editor: Copy Line Up",
+    key: "Shift-Alt-ArrowUp",
+    mac: "Shift-Alt-ArrowUp",
+    requireMode: "rw",
+    requireEditor: "page",
+    run: async () => copyLineUp(view()),
+  });
+  hook.registerCommand({
+    name: "Editor: Copy Line Down",
+    key: "Shift-Alt-ArrowDown",
+    mac: "Shift-Alt-ArrowDown",
+    requireMode: "rw",
+    requireEditor: "page",
+    run: async () => copyLineDown(view()),
+  });
+  hook.registerCommand({
     name: "Editor: New Window",
     key: "Ctrl-n",
     mac: "Cmd-n",
@@ -667,8 +724,8 @@ export function registerEditorCommands(
   registerWidgetCommands(hook, client);
   hook.registerCommand({
     name: "Baked Sections: Update",
-    key: "Ctrl-Shift-b",
-    mac: "Cmd-Shift-b",
+    key: "Ctrl-Alt-u",
+    mac: "Cmd-Alt-u",
     requireMode: "rw",
     requireEditor: "page",
     run: async () => {
