@@ -7,11 +7,6 @@ function toggleReadOnlyMode()
   ro = not ro
   editor.setUiOption("forcedROMode", ro)
   editor.rebuildEditorState()
-  if ro then
-    editor.flashNotification("Read-only mode enabled")
-  else
-    editor.flashNotification("Read-only mode disabled")
-  end
 end
 
 if system.getMode() == "rw" then
