@@ -158,6 +158,10 @@ export async function loadContent(
 
 export function openOnStartViews(): { name: string; dock: string }[] {
   const out: { name: string; dock: string }[] = [];
+  for (const name of builtinViewNames()) {
+    const meta = builtinMeta(name);
+    if (meta?.openOnStart) out.push({ name, dock: meta.dock });
+  }
   for (const [name, view] of luaViews) {
     if (view.meta.openOnStart) out.push({ name, dock: view.meta.dock });
   }

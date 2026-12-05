@@ -345,6 +345,8 @@ export const spaceTreeView: BuiltinView<TreeObj> = {
     title: "Space",
     label: "Open",
     dock: "lhs",
+    // Open on every load, even if it was hidden in an earlier session.
+    openOnStart: true,
     supportedDocks: ["lhs", "rhs", "bhs", "modal"],
     mode: "tree",
     followEditor: true,

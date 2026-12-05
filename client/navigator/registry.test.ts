@@ -260,6 +260,13 @@ test("openOnStartViews lists only the Lua views declaring openOnStart, by name a
   );
 });
 
+test("openOnStartViews includes the space tree on the left dock", () => {
+  expect(openOnStartViews()).toContainEqual({
+    name: "std.spaceTree",
+    dock: "lhs",
+  });
+});
+
 test("loadContent runs a content view's own closure and hands back its value", async () => {
   registerLua(
     "space.content",
