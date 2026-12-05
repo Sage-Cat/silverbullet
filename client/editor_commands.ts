@@ -301,7 +301,7 @@ export function registerEditorCommands(
   });
   hook.registerCommand({
     name: "Editor: Cursor Line End",
-    key: ["End", "Ctrl-e"],
+    key: "End",
     mac: ["End", "Ctrl-e"],
     requireEditor: "page",
     disableInVim: true,

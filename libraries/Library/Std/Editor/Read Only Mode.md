@@ -1,4 +1,4 @@
-Adds commands and an action button (on mobile) for toggling read-only mode.
+Adds commands and an action button (on mobile) for toggling read-only mode. Read-only mode is the reading view: every block stays rendered, wherever the cursor is. `Ctrl-e` (`Cmd-e` on Mac) switches between it and editing.
 
 ```space-lua
 -- priority: 10
@@ -17,6 +17,9 @@ end
 if system.getMode() == "rw" then
   command.define {
     name = "Editor: Toggle Read Only Mode",
+    key = "Ctrl-e",
+    mac = "Cmd-e",
+    requireEditor = "page",
     run = toggleReadOnlyMode
   }
 

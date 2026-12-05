@@ -20,8 +20,8 @@ Flow:
 -- priority: 10
 command.define {
   name = "Export: Page Or Selection",
-  key = "Ctrl-e",
-  mac = "Cmd-e",
+  key = "Ctrl-Alt-e",
+  mac = "Cmd-Alt-e",
   run = function()
     editor.save()
     local text = editor.getText()
