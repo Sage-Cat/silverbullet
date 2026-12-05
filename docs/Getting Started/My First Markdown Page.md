@@ -55,7 +55,7 @@ Bring **a charged battery** and wear _comfortable shoes_.
 
 We don’t want to forget that battery, so let’s make it **bold** by putting two asterisks on either side. For _italics_, use an underscore on either side, as with the comfortable shoes.
 
-#protip There are keyboard shortcuts for many markdown codes, including bold (**Cmd-b** on Mac, **Ctrl-b** on Linux and Windows), italic (**Cmd-i** on Mac, **Ctrl-i** on Linux and Windows). Alternatively, when you select text you’ll also see the [[Features/Markup Bar]] appear, and you can select an option from that to apply it.
+#protip There are keyboard shortcuts for many markdown codes, including bold (**Cmd-Alt-b** on Mac, **Ctrl-Alt-b** on Linux and Windows), italic (**Cmd-i** on Mac, **Ctrl-i** on Linux and Windows). Alternatively, when you select text you’ll also see the [[Features/Markup Bar]] appear, and you can select an option from that to apply it.
 
 ## Headings and lists
 We already used `# Plan` and `# Pack` to give our page some structure. You can go a level deeper with `##`, and deeper still with `###`. Just leave a space after the `#` characters. Let’s add a route:
