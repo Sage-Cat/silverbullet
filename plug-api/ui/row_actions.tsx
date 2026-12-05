@@ -42,8 +42,8 @@ export function rowActionItems({
 
 /**
  * A row's actions, as one ⋯ menu (also opened by the menu key or Shift-F10
- * on the selected row; see `openRowMenu`). A right-click keeps the browser's
- * own menu. In a panel the filter input keeps focus
+ * on the selected row; see `openRowMenu`). In a navigator panel a right-click
+ * opens it at the pointer. In a panel the filter input keeps focus
  * and the trigger stays out of the tab order; in a document it is a regular,
  * tabbable button whose keys stay away from the row's own.
  */
