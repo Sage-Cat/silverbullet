@@ -718,6 +718,23 @@ test("toggleSidebar hides the side view and brings the same one back", async () 
   expect(await nav.toggleSidebar("rhs")).toBe("opened");
 });
 
+test("toggleSidebar closes the panel instead of bringing back a displaced view", async () => {
+  const nav = await freshNavigator();
+  registry.resolveMeta.mockImplementation(() => ({
+    dock: "lhs",
+    refreshOn: [],
+  }));
+
+  await nav.open("tree");
+  await nav.open("pages"); // displaces the tree
+  slots.showSlot.mockClear();
+  slots.hideSlot.mockClear();
+
+  expect(await nav.toggleSidebar("lhs", "tree")).toBe("closed");
+  expect(slots.hideSlot).toHaveBeenCalledWith("lhs");
+  expect(slots.showSlot).not.toHaveBeenCalled();
+});
+
 test("toggleSidebar reports when no view belongs to the side", async () => {
   const nav = await freshNavigator();
   registry.resolveMeta.mockImplementation(() => ({

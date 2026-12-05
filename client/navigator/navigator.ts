@@ -283,9 +283,10 @@ export async function toggleSidebar(
     if (isNarrowScreen()) {
       await toggleMobileDock(slot, shown);
     } else {
-      await lifecycle.hide(slot);
+      // Closing the panel, not swapping to the view it displaced
+      await lifecycle.hide(slot, undefined, { restoreDisplaced: false });
     }
-    return "closed";
+    return lifecycle.current(slot) ? "opened" : "closed";
   }
   let name = lastSideView.get(slot) ?? fallback;
   if (!name) {
