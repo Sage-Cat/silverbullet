@@ -14,7 +14,11 @@ import {
 import { iconElement } from "../../../../plug-api/ui/icons/registry.ts";
 import { ResizeHandle } from "../../../../plug-api/ui/resize_handle.tsx";
 import { rowActionItems } from "../../../../plug-api/ui/row_actions.tsx";
-import { openRowMenu, RowMenu } from "../../../../plug-api/ui/row_menu.tsx";
+import {
+  openRowMenu,
+  RowMenu,
+  type RowMenuItem,
+} from "../../../../plug-api/ui/row_menu.tsx";
 import { revealInClosest } from "../../../../plug-api/ui/scroll.ts";
 import { SegmentedControl } from "../../../../plug-api/ui/segmented_control.tsx";
 import {
@@ -26,6 +30,7 @@ import { TreeView } from "../../../../plug-api/ui/tree_view.tsx";
 import type { Client } from "../../../client.ts";
 import { CloseIcon } from "../../../components/chrome_icons.tsx";
 import { shouldFocusModalFilter } from "../../../lib/mobile.ts";
+import { openPointerMenu } from "../../pointer_menu.ts";
 import { resize } from "../../navigator.ts";
 import { inferColumns } from "../../table_model.ts";
 import { createCommands } from "../commands.ts";
@@ -263,6 +268,7 @@ export function NavRoot({
     dropdownUnavailable,
     isTreeMode,
     treeFiltering,
+    treeVisible,
     treeDisplay,
     activeTreeNode,
     truncated,
@@ -314,6 +320,84 @@ export function NavRoot({
     treeDisplay?.effectiveExpanded.has(path),
   ).length;
 
+  // The tree's view-level actions: the folder actions that also work on the
+  // top of the space, run on the tree's root, and the expansion commands.
+  const treeMenuItems: RowMenuItem[] =
+    spaceTree && view
+      ? [
+          ...rowActionItems({
+            actions: view.meta.actions ?? [],
+            icons: view.actionIcons,
+            mask: view.rowState?.byPath?.get("")?.actions,
+            readOnly,
+            root: true,
+            onRun: (index) =>
+              void engine.action(view.name, index, {
+                name: "",
+                isFolder: true,
+              }),
+          }),
+          {
+            label: "Collapse all folders",
+            icon: iconElement("square-minus"),
+            disabled: treeFiltering || openFolders === 0,
+            run: cmd.collapseAllFolders,
+          },
+          {
+            label: "Expand all folders",
+            icon: iconElement("square-plus"),
+            disabled: treeFiltering || openFolders === folderPaths.size,
+            run: cmd.expandAllFolders,
+          },
+        ]
+      : [];
+
+  /**
+   * Right click: a row opens its ⋯ actions at the pointer, the tree's
+   * background its view-level actions. Anything else, and Shift, is left to
+   * the browser (or the app-wide menu).
+   */
+  const onContextMenu = (e: MouseEvent) => {
+    if (e.shiftKey || !view) return;
+    const target = e.target as HTMLElement;
+    if (!target.closest(".sb-nav-body") || target.closest("input")) return;
+    let items: RowMenuItem[] | undefined;
+    const treeRow = target.closest<HTMLElement>("[data-path]");
+    const listRow = target.closest<HTMLElement>("[data-index]");
+    if (isTreeMode && treeRow) {
+      const path = treeRow.dataset.path as string;
+      const node = treeVisible.find((v) => v.node.path === path)?.node;
+      if (!node) return;
+      setSelectedPath(path);
+      items = rowActionItems({
+        actions: view.meta.actions ?? [],
+        icons: view.actionIcons,
+        mask: view.rowState?.byPath?.get(path)?.actions,
+        readOnly,
+        onRun: (index) => void cmd.runAction(index, nodeObject(node)),
+      });
+    } else if (!isTreeMode && listRow) {
+      const index = Number(listRow.dataset.index);
+      const row = listItems[index]?.row;
+      if (!row) return;
+      setSelectedIndex(index);
+      items = rowActionItems({
+        actions: view.meta.actions ?? [],
+        icons: view.actionIcons,
+        mask: view.rowState?.byRow?.get(row)?.actions,
+        readOnly,
+        onRun: (action) => void cmd.runAction(action, row.obj),
+      });
+    } else if (spaceTree && isTreeMode) {
+      items = treeMenuItems;
+    }
+    if (!items?.length) return;
+    e.preventDefault();
+    openPointerMenu(e.clientX, e.clientY, items, () =>
+      inputRef.current?.focus(),
+    );
+  };
+
   // A drawer has no draggable edge, so it needs no room reserved beside its
   // scrollbar either -- the class that reserves it goes with the handle.
   const showResizer = isDock && !mobile;
@@ -329,6 +413,7 @@ export function NavRoot({
       data-slot={slot}
       aria-busy={pending}
       style={mode === undefined ? undefined : { flex: mode }}
+      onContextMenu={onContextMenu}
       onKeyDownCapture={(event) => {
         if (
           event.key === "Escape" &&
@@ -427,6 +512,7 @@ export function NavRoot({
                 derived,
                 cmd,
                 set,
+                readOnly,
                 openRowMenu: () => {
                   const row =
                     bodyRef.current?.querySelector(".sb-nav-selected");
@@ -484,35 +570,7 @@ export function NavRoot({
                 <RowMenu
                   label="Space tree actions"
                   tabIndex={0}
-                  items={[
-                    // The folder actions that also work on the top of the
-                    // space, run on the tree's root
-                    ...rowActionItems({
-                      actions: view.meta.actions ?? [],
-                      icons: view.actionIcons,
-                      mask: view.rowState?.byPath?.get("")?.actions,
-                      readOnly,
-                      root: true,
-                      onRun: (index) =>
-                        void engine.action(view.name, index, {
-                          name: "",
-                          isFolder: true,
-                        }),
-                    }),
-                    {
-                      label: "Collapse all folders",
-                      icon: iconElement("square-minus"),
-                      disabled: treeFiltering || openFolders === 0,
-                      run: cmd.collapseAllFolders,
-                    },
-                    {
-                      label: "Expand all folders",
-                      icon: iconElement("square-plus"),
-                      disabled:
-                        treeFiltering || openFolders === folderPaths.size,
-                      run: cmd.expandAllFolders,
-                    },
-                  ]}
+                  items={treeMenuItems}
                 />
               </div>
             )}
