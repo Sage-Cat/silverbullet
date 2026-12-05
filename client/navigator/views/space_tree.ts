@@ -269,21 +269,18 @@ function countFiles(names: string[]): string {
     .join(" and ");
 }
 
-/** Deletes the folder and everything in it, after asking when that's more
- * than the folder itself. A page heading the folder stays: it lives next to
+/** Deletes the folder and everything in it, after asking. A page heading the folder stays: it lives next to
  * the folder, not in it. */
 async function deleteFolderRow(obj: TreeObj): Promise<void> {
   const inside = (path: string) => path.startsWith(`${obj.name}/`);
   const files = (await space.listFiles())
     .map(({ name }) => name)
     .filter(inside);
-  if (
-    files.length > 0 &&
-    !(await editor.confirm(
-      `Delete ${obj.name} and the ${countFiles(files)} in it?`,
-      { destructive: true },
-    ))
-  ) {
+  const message =
+    files.length > 0
+      ? `Delete ${obj.name} and the ${countFiles(files)} in it?`
+      : `Delete empty folder ${obj.name}?`;
+  if (!(await editor.confirm(message, { destructive: true }))) {
     return;
   }
   await leaveBeforeDeleting(inside);

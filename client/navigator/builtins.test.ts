@@ -1597,14 +1597,21 @@ describe("std.spaceTree folders", () => {
     expect(space.deleteFolder).toHaveBeenCalled();
   });
 
-  test("Delete folder on an empty folder doesn't ask", async () => {
+  test("Delete folder on an empty folder asks, and keeps it when declined", async () => {
     space.listFolders.mockResolvedValue(["Empty"]);
     await spaceTreeWith([]);
     space.listFiles.mockResolvedValue([]);
+    editor.confirm.mockResolvedValue(false);
 
     await runAction(DELETE_FOLDER, { name: "Empty", isFolder: true });
 
-    expect(editor.confirm).not.toHaveBeenCalled();
+    expect(editor.confirm).toHaveBeenCalledWith("Delete empty folder Empty?", {
+      destructive: true,
+    });
+    expect(space.deleteFolder).not.toHaveBeenCalled();
+
+    editor.confirm.mockResolvedValue(true);
+    await runAction(DELETE_FOLDER, { name: "Empty", isFolder: true });
     expect(space.deleteFolder).toHaveBeenCalledWith("Empty", {
       recursive: true,
     });
