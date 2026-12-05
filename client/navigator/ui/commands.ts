@@ -12,6 +12,7 @@ import {
   folderPrefix,
 } from "./phrase.ts";
 import { defaultSegmentIndex } from "./segments.ts";
+import { findRowAction, type RowShortcut } from "./row_shortcuts.ts";
 import { createTreeCommands } from "./tree_commands.ts";
 
 type TreeClick =
@@ -259,6 +260,30 @@ export function createCommands({
     refresh();
   }
 
+  /**
+   * Runs the selected row's own Delete or Rename action, as the explorer
+   * shortcuts do. Says whether a row had one to run.
+   */
+  function runRowShortcut(shortcut: RowShortcut, readOnly: boolean): boolean {
+    if (!view || createSelected) return false;
+    let obj: Record<string, any> | undefined;
+    let mask: boolean[] | undefined;
+    if (isTreeMode) {
+      if (!activeTreeNode) return false;
+      obj = nodeObject(activeTreeNode);
+      mask = view.rowState?.byPath?.get(activeTreeNode.path)?.actions;
+    } else {
+      const row = rowAtIndex(activeIndex)?.row;
+      if (!row) return false;
+      obj = row.obj;
+      mask = view.rowState?.byRow?.get(row)?.actions;
+    }
+    const index = findRowAction(view.meta.actions, mask, readOnly, shortcut);
+    if (index === undefined) return false;
+    void runAction(index, obj);
+    return true;
+  }
+
   async function selectRow(index: number) {
     if (!view) return;
     if (index === createIndex) {
@@ -329,14 +354,20 @@ export function createCommands({
     }
   }
 
-  function onTreeRowClick(node: TreeNode) {
+  async function onTreeRowClick(node: TreeNode) {
     // Drag-source rows allow mousedown, so restore input focus before
     // selection -- unless the click opens something, which takes focus
     // itself: grabbing the filter first only flashes it.
     const click = view && treeClick(view, node);
     if (!click || click.kind === "expand") inputRef.current?.focus();
     setSelectedPath(node.path);
-    void selectTreeNode(node);
+    await selectTreeNode(node);
+    // Like a file explorer, a click that opened a page leaves the keyboard in
+    // the tree (Delete, F2, arrows), where opening took it to the editor.
+    // Enter keeps going to the editor: it does not come through here.
+    if (!closesOnSelect && click && click.kind !== "expand") {
+      inputRef.current?.focus();
+    }
   }
 
   return {
@@ -352,6 +383,7 @@ export function createCommands({
     undoPrefix,
     runKeymap,
     runAction,
+    runRowShortcut,
     selectRow,
     selectTreeNode,
     onTreeRowClick,

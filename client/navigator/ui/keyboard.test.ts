@@ -8,7 +8,11 @@ import type { ActiveView } from "./panel.ts";
 /** What the dispatch did, in the order it did it. */
 type Trace = string[];
 
-function makeCmd(trace: Trace, selectable: boolean): Commands {
+function makeCmd(
+  trace: Trace,
+  selectable: boolean,
+  hasRowAction = true,
+): Commands {
   const record =
     (name: string, result?: any) =>
     (...args: any[]) => {
@@ -30,6 +34,7 @@ function makeCmd(trace: Trace, selectable: boolean): Commands {
     undoPrefix: record("undoPrefix", false),
     runKeymap: record("runKeymap"),
     runAction: record("runAction"),
+    runRowShortcut: record("runRowShortcut", hasRowAction),
     selectRow: record("selectRow"),
     toggleExpanded: record("toggleExpanded"),
     moveNode: record("moveNode"),
@@ -49,6 +54,7 @@ function makeCtx(
     interaction = "typing",
     /** Whether there is an object under the selection for a keymap to act on. */
     selectable = true,
+    hasRowAction = true,
   }: {
     keys?: string[];
     segments?: { label: string }[];
@@ -57,6 +63,7 @@ function makeCtx(
     phrase?: string;
     interaction?: "typing" | "navigating";
     selectable?: boolean;
+    hasRowAction?: boolean;
   } = {},
 ): KeyContext {
   const view = {
@@ -75,7 +82,7 @@ function makeCtx(
       activeIndex: 0,
       lastIndex: 3,
     } as unknown as DerivedView,
-    cmd: makeCmd(trace, selectable),
+    cmd: makeCmd(trace, selectable, hasRowAction),
     set: {
       setPhrase: (v: any) => trace.push(`setPhrase(${v})`),
       setSelectedIndex: (v: any) => trace.push(`setSelectedIndex(${v})`),
@@ -176,6 +183,43 @@ describe("keyboard dispatch order", () => {
     trace.length = 0;
     handleKeyDown(press({ key: " ", code: "Space" }).e, navigating);
     expect(trace).toEqual(["selectedObj", "runKeymap( ,[object Object])"]);
+  });
+
+  it("runs the selected row's Delete and Rename on Delete and F2", () => {
+    const trace: Trace = [];
+    const ctx = makeCtx(trace);
+    const del = press({ key: "Delete" });
+    handleKeyDown(del.e, ctx);
+    handleKeyDown(press({ key: "F2" }).e, ctx);
+    expect(trace).toEqual([
+      "runRowShortcut(delete,false)",
+      "runRowShortcut(rename,false)",
+    ]);
+    expect(del.prevented()).toBe(true);
+  });
+
+  it("leaves Delete to the filter while a phrase is being edited", () => {
+    const trace: Trace = [];
+    const { e, prevented } = press({ key: "Delete" });
+    handleKeyDown(e, makeCtx(trace, { phrase: "abc" }));
+    expect(trace).toEqual([]);
+    expect(prevented()).toBe(false);
+  });
+
+  it("leaves Delete alone when the row has no such action", () => {
+    const trace: Trace = [];
+    const { e, prevented } = press({ key: "Delete" });
+    handleKeyDown(e, makeCtx(trace, { hasRowAction: false }));
+    expect(trace).toEqual(["runRowShortcut(delete,false)"]);
+    expect(prevented()).toBe(false);
+  });
+
+  it("no longer reads Ctrl-p as ArrowUp", () => {
+    const trace: Trace = [];
+    const { e, prevented } = press({ key: "p", ctrlKey: true });
+    handleKeyDown(e, makeCtx(trace));
+    expect(trace).toEqual([]);
+    expect(prevented()).toBe(false);
   });
 
   it("falls through to the default keys last", () => {

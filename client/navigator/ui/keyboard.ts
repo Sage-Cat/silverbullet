@@ -4,6 +4,7 @@ import { ancestorPaths } from "../../../plug-api/ui/tree_model.ts";
 import type { Commands } from "./commands.ts";
 import { CREATE_PATH, type DerivedView } from "./hooks/use_derived.ts";
 import type { ActiveView, PanelSetters } from "./panel.ts";
+import { rowShortcutOf } from "./row_shortcuts.ts";
 import { cycleSegmentIndex } from "./segments.ts";
 
 // Keys that move the selection, i.e. that put the panel in navigating mode.
@@ -28,6 +29,8 @@ export type KeyContext = {
   set: Pick<PanelSetters, "setPhrase" | "setSelectedIndex" | "setSelectedPath">;
   /** Opens the selected row's ⋯ menu; false when it has none. */
   openRowMenu?: () => boolean;
+  /** Whether the space is read-only, which hides the write actions. */
+  readOnly?: boolean;
 };
 
 /**
@@ -59,6 +62,13 @@ export function handleKeyDown(e: KeyboardEvent, ctx: KeyContext) {
   }
   if (view?.meta.mode === "table" && e.key === "Tab") return;
   if (tryKeymap(e, ctx)) return;
+  // Delete and F2 act on the selected row, as in a file explorer, until a
+  // filter phrase is being edited: then Delete is ordinary typing.
+  const shortcut = phrase === "" ? rowShortcutOf(e) : undefined;
+  if (shortcut && cmd.runRowShortcut(shortcut, ctx.readOnly ?? false)) {
+    e.preventDefault();
+    return;
+  }
   if (cycleSegment(e, ctx)) return;
   // A filterless view (`filter = false`) has no phrase: a printable key would
   // type into the hidden input and invisibly filter the rows, so it is
@@ -126,7 +136,7 @@ export function handleKeyDown(e: KeyboardEvent, ctx: KeyContext) {
     void cmd.close();
     return;
   }
-  if (e.key === "ArrowUp" || (e.ctrlKey && e.key === "p")) {
+  if (e.key === "ArrowUp") {
     setIndex(activeIndex - 1);
   } else if (e.key === "ArrowDown" || (e.ctrlKey && e.key === "n")) {
     setIndex(activeIndex + 1);
@@ -155,7 +165,7 @@ function tryKeymap(e: KeyboardEvent, ctx: KeyContext): boolean {
   const { view, cmd, interaction } = ctx;
   if (!view?.meta.keys?.includes(e.key)) return false;
   // Modifier chords aren't expressible as claimed keys, and letting them
-  // through here would shadow the Ctrl-p/Ctrl-n navigation aliases.
+  // through here would shadow the Ctrl-n navigation alias.
   if (e.ctrlKey || e.metaKey || e.altKey) return false;
   // A printable key is only an action while the user is navigating. In
   // typing mode it has to reach the input, or claiming " " would eat every
@@ -208,7 +218,7 @@ function updateInteraction(e: KeyboardEvent, ctx: KeyContext) {
   const { interaction, derived } = ctx;
   if (
     NAV_KEYS.has(e.key) ||
-    (e.ctrlKey && (e.key === "p" || e.key === "n")) ||
+    (e.ctrlKey && e.key === "n") ||
     (derived.isTreeMode && (e.key === "ArrowLeft" || e.key === "ArrowRight"))
   ) {
     interaction.current = "navigating";
@@ -256,7 +266,7 @@ function treeKeyDown(e: KeyboardEvent, ctx: KeyContext) {
     void cmd.close();
     return;
   }
-  if (e.key === "ArrowUp" || (e.ctrlKey && e.key === "p")) {
+  if (e.key === "ArrowUp") {
     setTreePath(activeTreeIndex - 1);
   } else if (e.key === "ArrowDown" || (e.ctrlKey && e.key === "n")) {
     setTreePath(activeTreeIndex + 1);
