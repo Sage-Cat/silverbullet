@@ -74,6 +74,44 @@ test("cross-folder rename rewrites only the URL of relative markdown links", asy
   );
 });
 
+test("moving notes and documents keeps the attachments in the configured folder", async () => {
+  const { config, space, system } = createMockSystem();
+  config.set("attachmentFolder", "Files");
+  system.registerSyscalls([], {
+    "editor.save": () => {},
+    "editor.getCurrentPage": () => "Unrelated/Page",
+    "editor.getCurrentPath": () => "Unrelated/Page",
+    "editor.flashNotification": () => {},
+    "editor.navigate": () => {},
+    "editor.showProgress": () => {},
+    "editor.hideProgress": () => {},
+  });
+  const text = "![[Old/photo.png]] and [report](report.pdf)";
+  await space.writeDocument("Old/photo.png", new Uint8Array([1]));
+  await space.writeDocument("Old/report.pdf", new Uint8Array([2]));
+  await space.writeDocument("Old/Board.excalidraw", new Uint8Array([3]));
+  await space.writePage("Old/Note", text);
+  await indexPageForTest("Old/Note", text);
+
+  expect(
+    await batchRenameFiles([
+      ["Old/Note.md", "New/Note.md"],
+      ["Old/report.pdf", "New/report.pdf"],
+      ["Old/Board.excalidraw", "New/Board.excalidraw"],
+    ]),
+  ).toBe(true);
+  const moved = (await space.readPage("New/Note")).text;
+  expect(moved).toBe("![[Files/photo.png]] and [report](../Files/report.pdf)");
+  expect(await batchRenameFiles([["Files/photo.png", "New/photo.png"]])).toBe(
+    true,
+  );
+  expect(
+    (await (globalThis as any).syscall("space.listDocuments"))
+      .map((doc: { name: string }) => doc.name)
+      .sort(),
+  ).toEqual(["Files/photo.png", "Files/report.pdf", "New/Board.excalidraw"]);
+});
+
 test("moving a page rewrites links to its moved image and moves the image back with the page", async () => {
   const { space, system } = createMockSystem();
   system.registerSyscalls([], {

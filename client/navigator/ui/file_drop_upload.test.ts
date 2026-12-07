@@ -94,6 +94,45 @@ test("canceling destination leaves all files unwritten", async () => {
   expect(writeDocument).not.toHaveBeenCalled();
 });
 
+test("a folder drop keeps notes and canvases together and routes other files to attachments", async () => {
+  const writePage = vi.fn();
+  const writeDocument = vi.fn();
+  await uploadFiles(
+    [
+      {
+        path: "Drop/Note.md",
+        file: file(
+          "Note.md",
+          "![Demo](diagram.png) ![[Project/Drop/diagram.png|320]] [PDF](report.pdf#page=2)",
+        ),
+      },
+      { path: "Drop/Board.excalidraw", file: file("Board.excalidraw", "{}") },
+      { path: "Drop/diagram.png", file: file("diagram.png", "image") },
+      { path: "Drop/report.pdf", file: file("report.pdf", "report") },
+    ],
+    "Project",
+    {
+      prompt: async (_message, initial) => initial,
+      exists: async () => false,
+      writePage,
+      writeDocument,
+      notify: vi.fn(),
+      refresh: vi.fn(),
+      maxSizeBytes: 1024,
+      attachmentFolder: "Files",
+    },
+  );
+  expect(writePage).toHaveBeenCalledWith(
+    "Project/Drop/Note",
+    "![Demo](/Files/Drop/diagram.png) ![[Files/Drop/diagram.png|320]] [PDF](/Files/Drop/report.pdf#page=2)",
+  );
+  expect(writeDocument.mock.calls.map(([path]) => path)).toEqual([
+    "Project/Drop/Board.excalidraw",
+    "Files/Drop/diagram.png",
+    "Files/Drop/report.pdf",
+  ]);
+});
+
 test("preflights collisions before writing and preserves nested paths", async () => {
   const writePage = vi.fn();
   const writeDocument = vi.fn();

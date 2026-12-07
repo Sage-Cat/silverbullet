@@ -6,7 +6,12 @@ import { parseBlock } from "../space_lua/parse.ts";
 import { jsToLuaValue, LuaEnv, LuaStackFrame } from "../space_lua/runtime.ts";
 import { luaBuildStandardEnv } from "../space_lua/stdlib.ts";
 
-test("the bundled Quick Note capture service saves the edited draft and linked files", async () => {
+test.each(["", "Files"])(
+  "Quick Note links saved attachments in %j",
+  checkQuickNote,
+);
+
+async function checkQuickNote(attachmentFolder: string) {
   const source = await readFile(
     new URL("../../libraries/Library/Std/APIs/Capture.md", import.meta.url),
     "utf8",
@@ -32,8 +37,11 @@ test("the bundled Quick Note capture service saves the edited draft and linked f
     jsToLuaValue({
       defineCategory: () => undefined,
       define: () => undefined,
-      get: (key: string, fallback: unknown) =>
-        key === "maximumDocumentSize" ? 10 : fallback,
+      get: (key: string, fallback: unknown) => {
+        if (key === "maximumDocumentSize") return 10;
+        if (key === "attachmentFolder") return attachmentFolder;
+        return fallback;
+      },
     }),
   );
   env.set(
@@ -85,5 +93,8 @@ test("the bundled Quick Note capture service saves the edited draft and linked f
   expect(pages.get(navigated!)).toContain("Edited title\n\nEdited body");
   expect(pages.get(navigated!)).toContain("https://example.test/story");
   expect([...files.values()]).toEqual(["one"]);
-  expect(pages.get(navigated!)).toContain([...files.keys()][0]);
-});
+  const [file] = files.keys();
+  if (attachmentFolder) expect(file).toMatch(/^Files\//);
+  const url = attachmentFolder ? `/${file}` : file;
+  expect(pages.get(navigated!)).toContain(`[sample file.bin](${url})`);
+}

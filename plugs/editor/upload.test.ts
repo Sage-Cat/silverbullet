@@ -32,7 +32,29 @@ const file = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  system.getConfig.mockImplementation(async (_key, fallback) => fallback);
   editor.prompt.mockImplementation(async (_message, def) => def);
+});
+
+test("an attachment is stored in the configured folder and linked from the root", async () => {
+  system.getConfig.mockImplementation(async (key, fallback) => {
+    if (key === "attachmentFolder") return "Files";
+    if (key === "defaultLinkStyle") return "markdown";
+    return fallback;
+  });
+  editor.prompt.mockResolvedValue("Elsewhere/logo.png");
+  expect(await saveFile(file)).toBe("Files/logo.png");
+  expect(editor.prompt).toHaveBeenCalledWith(
+    expect.any(String),
+    "Files/logo.png",
+  );
+  expect(space.writeDocument).toHaveBeenCalledWith(
+    "Files/logo.png",
+    file.content,
+  );
+  expect(editor.insertAtCursor).toHaveBeenCalledWith(
+    "![Files/logo.png](/Files/logo.png)",
+  );
 });
 
 test("an upload starts next to the current page and links it there", async () => {

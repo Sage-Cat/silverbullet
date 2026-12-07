@@ -30,9 +30,9 @@ test("page upload listeners follow page-to-text transitions and page rebuilds", 
           let writes = 0;
           let writeBarrier;
           const client = {
-            currentPath: () => "Example.md",
-            config: { get: (_key, fallback) => fallback },
-            ui: { prompt: async () => "example.png", flashNotification: () => {} },
+            currentPath: () => "Notes/Example.md",
+            config: { get: (key, fallback) => key === "attachmentFolder" ? "Files" : fallback },
+            ui: { prompt: async (_message, initial) => initial, flashNotification: () => {} },
             space: {
               spacePrimitives: { getFileMeta: async () => { throw new Error("missing"); } },
               writeDocument: async () => { writes++; await writeBarrier; },
@@ -85,14 +85,14 @@ test("page upload listeners follow page-to-text transitions and page rebuilds", 
   expect.soft(result.unmountedListeners).toBe(0);
   expect
     .soft(result.firstPage)
-    .toEqual({ text: "![[example.png]]page", writes: 1, listeners: 1 });
+    .toEqual({ text: "![[Files/example.png]]page", writes: 1, listeners: 1 });
   expect.soft(result.rebuiltListeners).toBe(1);
   expect
     .soft(result.text)
     .toEqual({ text: "fn main() {}", writes: 1, listeners: 0 });
   expect
     .soft(result.returnedPage)
-    .toEqual({ text: "![[example.png]]page", writes: 2, listeners: 1 });
+    .toEqual({ text: "![[Files/example.png]]page", writes: 2, listeners: 1 });
   expect.soft(result.textAfterPendingUpload).toBe("fn main() {}");
 });
 
