@@ -86,6 +86,7 @@ service.define {
     local page = "Inbox/" .. datePath .. "/" .. clock .. "-" .. data.id
     local destinations = {}
     local lines = {}
+    local attachmentFolder = config.get("attachmentFolder", "")
     local title = trim(data.title)
     if title ~= "" then
       table.insert(lines, "# " .. title:gsub("[\r\n]+", " "))
@@ -95,12 +96,14 @@ service.define {
     local url = trim(data.url)
     if url ~= "" then table.insert(lines, url) end
     for index, file in ipairs(data.files) do
-      local path = "Inbox/" .. datePath .. "/attachments/" .. data.id .. "/" .. index .. "-" .. destinationName(file.name)
+      local base = attachmentFolder ~= "" and attachmentFolder or "Inbox/" .. datePath .. "/attachments"
+      local path = base .. "/" .. data.id .. "/" .. index .. "-" .. destinationName(file.name)
       table.insert(destinations, { handle = file.handle, path = path })
       local label = file.name:gsub("\\", "\\\\")
       label = label:gsub("%[", "\\[")
       label = label:gsub("%]", "\\]")
-      table.insert(lines, "[" .. label .. "](" .. pageURI(path) .. ")")
+      local url = attachmentFolder ~= "" and "/" .. pageURI(path) or pageURI(path)
+      table.insert(lines, "[" .. label .. "](" .. url .. ")")
     end
     local content = table.concat(lines, "\n\n") .. "\n"
     local created = {}

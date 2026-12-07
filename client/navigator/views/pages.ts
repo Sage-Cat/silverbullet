@@ -15,6 +15,10 @@ import type {
   DocumentMeta,
   ObjectValue,
 } from "@silverbulletmd/silverbullet/type/index";
+import {
+  attachmentPath,
+  isAttachment,
+} from "../../../plug-api/lib/attachment_path.ts";
 import { parsePageMetaLastModified } from "../../lib/page_meta.ts";
 import { expandRefreshTriggers } from "../refresh_triggers.ts";
 import type { Decoration } from "../types.ts";
@@ -324,7 +328,15 @@ export const pagePicker: BuiltinView<PageObj> = {
     if (isValidName(phrase)) {
       const path = parseToRef(phrase)!.path;
       if (!isMarkdownPath(path) && !(await space.fileExists(path))) {
-        await space.writeDocument(path, new Uint8Array());
+        const folder = isAttachment(path)
+          ? await system.getConfig<string>("attachmentFolder", "")
+          : "";
+        const destination = attachmentPath(path, folder);
+        if (destination === path || !(await space.fileExists(destination))) {
+          await space.writeDocument(destination, new Uint8Array());
+        }
+        await editor.navigate(destination);
+        return;
       }
     }
     await editor.navigate(phrase);

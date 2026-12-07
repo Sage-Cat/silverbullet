@@ -15,6 +15,10 @@ import {
 } from "@silverbulletmd/silverbullet/lib/tree";
 import type { UploadFile } from "@silverbulletmd/silverbullet/type/client";
 import TurndownService from "turndown";
+import {
+  attachmentPath,
+  isAttachment,
+} from "../../../plug-api/lib/attachment_path.ts";
 import type { Client } from "../../client.ts";
 import { lezerToParseTree } from "../../markdown_parser/parse_tree.ts";
 import { handleTreeFileDrop } from "./tree_file_drop.ts";
@@ -297,12 +301,15 @@ export function documentExtension(editor: Client) {
       return;
     }
 
+    const suggestedName = ensureValidFilenameWithExtension(file.name);
+    const attachmentFolder = isAttachment(suggestedName)
+      ? editor.config.get<string>("attachmentFolder", "")
+      : "";
     let desiredFilePath = await editor.ui.prompt(
       "File name for pasted document",
-      resolveMarkdownLink(
-        client.currentPath(),
-        ensureValidFilenameWithExtension(file.name),
-      ),
+      attachmentFolder
+        ? attachmentPath(suggestedName, attachmentFolder)
+        : resolveMarkdownLink(client.currentPath(), suggestedName),
     );
     if (desiredFilePath === undefined) {
       // User hit cancel, so they know why we stopped and dont need an notification.
@@ -313,16 +320,19 @@ export function documentExtension(editor: Client) {
       editor.ui.flashNotification(invalidPathMessage, "error");
       return;
     }
+    desiredFilePath = attachmentPath(desiredFilePath, attachmentFolder);
 
     let finalFilePath = null;
     while (finalFilePath == null) {
       if (await doesFileExist(editor, desiredFilePath)) {
         let confirmedFilePath = await editor.ui.prompt(
           "A file with that name already exists, keep the same name to replace it, or rename your file",
-          resolveMarkdownLink(
-            client.currentPath(),
-            ensureValidFilenameWithExtension(desiredFilePath),
-          ),
+          attachmentFolder
+            ? desiredFilePath
+            : resolveMarkdownLink(
+                client.currentPath(),
+                ensureValidFilenameWithExtension(desiredFilePath),
+              ),
         );
         if (confirmedFilePath === undefined) {
           // Unlike the initial filename prompt, we're inside a workflow here
@@ -339,7 +349,7 @@ export function documentExtension(editor: Client) {
         if (desiredFilePath === confirmedFilePath) {
           finalFilePath = desiredFilePath;
         } else {
-          desiredFilePath = confirmedFilePath;
+          desiredFilePath = attachmentPath(confirmedFilePath, attachmentFolder);
           confirmedFilePath = undefined;
         }
       } else {

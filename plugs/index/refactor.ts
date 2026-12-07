@@ -5,6 +5,7 @@ import {
   writtenLinkText,
 } from "@silverbulletmd/silverbullet/lib/link_write";
 import {
+  isValidName,
   isValidPath,
   type Path,
   parseToRef,
@@ -19,6 +20,7 @@ import {
   nodeAtPos,
 } from "@silverbulletmd/silverbullet/lib/tree";
 import {
+  config,
   editor,
   events,
   index,
@@ -27,6 +29,11 @@ import {
   mq,
   space,
 } from "@silverbulletmd/silverbullet/syscalls";
+import {
+  attachmentPath,
+  isAttachment,
+  isInAttachmentFolder,
+} from "../../plug-api/lib/attachment_path.ts";
 import { findRenameConflict, shouldDeleteOldPath } from "./refactor_case.ts";
 import { spliceReference } from "./refactor_splice.ts";
 import { applySplices, type Splice, yamlRegions } from "./refactor_yaml.ts";
@@ -119,8 +126,11 @@ export async function renamePageLinkCommand() {
  */
 export async function renameDocumentCommand(cmdDef: any) {
   const oldName: string = cmdDef.oldDocument || (await editor.getCurrentPath());
+  const folder = await config.get<string>("attachmentFolder", "");
+  const suggestedName = movedAttachmentPath(oldName, oldName, folder);
   let newName: string =
-    cmdDef.document || (await editor.prompt(`Rename ${oldName} to:`, oldName));
+    cmdDef.document ||
+    (await editor.prompt(`Rename ${oldName} to:`, suggestedName));
   if (newName === undefined) {
     return false;
   }
@@ -133,8 +143,7 @@ export async function renameDocumentCommand(cmdDef: any) {
     return false;
   }
   const pageList: [string, string][] = [[oldName, newName]];
-  await batchRenameFiles(pageList);
-  return true;
+  return await batchRenameFiles(pageList);
 }
 
 /** How long a rename waits for the index to catch up before going ahead. */
@@ -146,6 +155,16 @@ function isPagePath(path: string): boolean {
 
 function pageNameOf(path: string): string {
   return path.slice(0, -3);
+}
+
+function movedAttachmentPath(from: string, to: string, folder: string): string {
+  if (!isAttachment(from) || from.startsWith("Library/") || !isValidPath(to)) {
+    return to;
+  }
+  if (isInAttachmentFolder(from, folder) && !isInAttachmentFolder(to, folder)) {
+    return `${folderName(from)}/${fileName(to)}`;
+  }
+  return attachmentPath(to, folder);
 }
 
 /** Old page names of the batch running now, and the names they move to. */
@@ -195,6 +214,11 @@ export async function batchRenameFiles(
 ): Promise<boolean> {
   await editor.save();
 
+  const folder = await config.get<string>("attachmentFolder", "");
+  fileList = fileList.map(([from, to]) => [
+    from,
+    movedAttachmentPath(from, to, folder),
+  ]);
   fileList = fileList.filter(([oldName, newName]) => {
     if (oldName.trim() === newName.trim()) {
       console.log(`${oldName}'s name unchanged, skipping`);
@@ -226,11 +250,16 @@ export async function batchRenameFiles(
       );
     }
 
+    const targets = new Set<string>();
     for (const [oldName, newName] of fileList) {
       // It's a FILEname not a PAGEname.
       if (!isValidPath(newName)) {
         throw new Error(`Name invalid: ${newName}`);
       }
+      if (targets.has(newName.toLowerCase())) {
+        throw new Error(`More than one file would be moved to ${newName}.`);
+      }
+      targets.add(newName.toLowerCase());
       const conflict = findRenameConflict(existingPaths, oldName, newName);
       if (conflict === newName) {
         throw new Error(
@@ -257,7 +286,7 @@ export async function batchRenameFiles(
     return true;
   }
 
-  const plan = await planRenames(fileList, existing);
+  const plan = await planRenames(fileList, existing, folder);
   const currentPage = await editor.getCurrentPage();
   const currentPath = await editor.getCurrentPath();
   const result = await executeRenamePlan(plan);
@@ -304,6 +333,7 @@ function awaitIndexCatchUp(): Promise<boolean> {
 async function planRenames(
   fileList: [string, string][],
   existing: Set<string>,
+  attachmentFolder: string,
 ): Promise<RenamePlan> {
   const renames = new Map<string, string>(fileList);
 
@@ -341,16 +371,19 @@ async function planRenames(
     if (
       folderName(rel.to) !== oldFolder ||
       renames.has(rel.to) ||
-      !existing.has(rel.to)
+      !existing.has(rel.to) ||
+      isInAttachmentFolder(rel.to, attachmentFolder)
     ) {
       continue;
     }
     const newFolder = folderName(folderMovers.get(rel.page)!);
+    const newDocument =
+      oldFolder.length === 0
+        ? `${newFolder}/${rel.to}`.replace(/^\//, "")
+        : `${newFolder}${rel.to.slice(oldFolder.length)}`.replace(/^\//, "");
     documentCandidates.set(
       rel.to,
-      oldFolder.length === 0
-        ? `${newFolder}/${rel.to}`
-        : `${newFolder}${rel.to.slice(oldFolder.length)}`.replace(/^\//, ""),
+      movedAttachmentPath(rel.to, newDocument, attachmentFolder),
     );
   }
   if (documentCandidates.size > 0) {
@@ -361,10 +394,15 @@ async function planRenames(
       if (!linkingPages.has(rel.to)) linkingPages.set(rel.to, new Set());
       linkingPages.get(rel.to)!.add(rel.page);
     }
+    const occupied = new Set(
+      [...existing, ...renames.values()].map((path) => path.toLowerCase()),
+    );
     for (const [document, newDocument] of documentCandidates) {
       const pages = linkingPages.get(document);
-      if (pages?.size === 1 && !existing.has(newDocument)) {
+      const target = newDocument.toLowerCase();
+      if (pages?.size === 1 && !occupied.has(target)) {
         renames.set(document, newDocument);
+        occupied.add(target);
       }
     }
   }
@@ -754,6 +792,19 @@ export async function renameFolderCommand(cmdDef: {
   withPage?: boolean;
 }) {
   const { oldName, newName } = cmdDef;
+  const folder = await config.get<string>("attachmentFolder", "");
+  if (
+    isValidName(folder) &&
+    (oldName === folder ||
+      (isInAttachmentFolder(oldName, folder) &&
+        !isInAttachmentFolder(newName, folder)))
+  ) {
+    await editor.flashNotification(
+      `The attachment folder ${folder}/ and its contents must stay in place.`,
+      "error",
+    );
+    return false;
+  }
   const fileList = await filesUnderPrefix(`${oldName}/`, `${newName}/`);
   if (cmdDef.withPage) {
     fileList.unshift([`${oldName}.md`, `${newName}.md`]);

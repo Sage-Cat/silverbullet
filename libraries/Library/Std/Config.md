@@ -223,6 +223,12 @@ config.define("shortWikiLinks", {
   ui = { category = "Editor", label = "Short wiki links", priority = 1 },
 })
 
+config.define("attachmentFolder", {
+  description = "Root-relative folder for uploads and moved attachments. Empty keeps the original location behavior.",
+  type = "string",
+  default = "",
+})
+
 config.define("lint.inactiveBlocks", {
   description = "Warn about space-lua and space-style blocks on pages outside Library/, where they are not loaded",
   type = "boolean",

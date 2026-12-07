@@ -694,6 +694,10 @@ export function NavRoot({
                           notify: (message, type) =>
                             client.ui.flashNotification(message, type),
                           refresh: () => refresh.current(),
+                          attachmentFolder: client.config.get(
+                            "attachmentFolder",
+                            "",
+                          ),
                           maxSizeBytes:
                             client.config.get(
                               "maximumDocumentSize",

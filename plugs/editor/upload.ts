@@ -3,6 +3,10 @@ import {
   maximumDocumentSize,
 } from "@silverbulletmd/silverbullet/constants";
 import {
+  attachmentPath,
+  isAttachment,
+} from "../../plug-api/lib/attachment_path.ts";
+import {
   encodePageURI,
   isValidPath,
 } from "@silverbulletmd/silverbullet/lib/ref";
@@ -52,13 +56,21 @@ export async function saveFile(
   }
 
   const suggestedName = ensureValidFilenameWithExtension(file.name);
+  const attachmentFolder = isAttachment(suggestedName)
+    ? await system.getConfig<string>("attachmentFolder", "")
+    : "";
   let desiredFilePath = await editor.prompt(
     "File name for uploaded document",
-    folder === undefined
-      ? resolveMarkdownLink(await editor.getCurrentPath(), suggestedName)
-      : folder
-        ? `${folder}/${suggestedName}`
-        : suggestedName,
+    attachmentFolder
+      ? attachmentPath(
+          folder ? `${folder}/${suggestedName}` : suggestedName,
+          attachmentFolder,
+        )
+      : folder === undefined
+        ? resolveMarkdownLink(await editor.getCurrentPath(), suggestedName)
+        : folder
+          ? `${folder}/${suggestedName}`
+          : suggestedName,
   );
   if (desiredFilePath === undefined) {
     // User hit cancel, so they know why we stopped and dont need an notification.
@@ -69,6 +81,7 @@ export async function saveFile(
     void editor.flashNotification(invalidPathMessage, "error");
     return;
   }
+  desiredFilePath = attachmentPath(desiredFilePath, attachmentFolder);
 
   // Check the given desired file path wont clobber an existing file. If it
   // would, ask the user to confirm or provide another filename. Repeat this
@@ -79,10 +92,12 @@ export async function saveFile(
     if (await space.fileExists(desiredFilePath)) {
       let confirmedFilePath = await editor.prompt(
         "A file with that name already exists, keep the same name to replace it, or rename your file",
-        resolveMarkdownLink(
-          await editor.getCurrentPath(),
-          ensureValidFilenameWithExtension(desiredFilePath),
-        ),
+        attachmentFolder
+          ? desiredFilePath
+          : resolveMarkdownLink(
+              await editor.getCurrentPath(),
+              ensureValidFilenameWithExtension(desiredFilePath),
+            ),
       );
       if (confirmedFilePath === undefined) {
         // Unlike the initial filename prompt, we're inside a workflow here
@@ -101,7 +116,7 @@ export async function saveFile(
         finalFilePath = desiredFilePath;
       } else {
         // we got a new path, so we must repeat the check
-        desiredFilePath = confirmedFilePath;
+        desiredFilePath = attachmentPath(confirmedFilePath, attachmentFolder);
         confirmedFilePath = undefined;
       }
     } else {
@@ -120,7 +135,8 @@ export async function saveFile(
     if (linkStyle === "wikilink") {
       documentMarkdown = `[[${finalFilePath}]]`;
     } else {
-      documentMarkdown = `[${finalFilePath}](${encodePageURI(finalFilePath)})`;
+      const url = encodePageURI(finalFilePath);
+      documentMarkdown = `[${finalFilePath}](${attachmentFolder ? "/" : ""}${url})`;
     }
     if (file.contentType.startsWith("image/")) {
       documentMarkdown = `!${documentMarkdown}`;
